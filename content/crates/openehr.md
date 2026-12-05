@@ -17,14 +17,14 @@ own idea of what a health record is.
 
 ```toml
 [dependencies]
-openehr = "0.10"
+openehr = "0.12"
 ```
 
 ## Install
 
 ```toml
 [dependencies]
-openehr = "0.10"
+openehr = "0.12"
 ```
 
 Requires Rust 1.98+ (edition 2024).
@@ -251,8 +251,8 @@ that fails for unrelated reasons is one somebody silences.
 
 ## Licence
 
-Any of these, at your option — MIT, Apache-2.0, BSD-3-Clause, GPL-2.0-only, or
-GPL-3.0-only. See [`LICENSE.md`](LICENSE.md).
+Any of these, at your option — MIT, Apache-2.0, BSD-3-Clause, GPL-2.0-only, GPL-3.0-only, OGL-UK-3.0, or
+CC-BY-SA-4.0. See [`LICENSE.md`](LICENSE.md).
 
 openEHR specifications are published by the openEHR Foundation under CC-BY-SA;
 this crate is an independent implementation.

@@ -40,8 +40,8 @@ println!("{}", ddl_script(&MssqlDialect));
 
 ```toml
 [dependencies]
-openehr-mssql = "0.10"
-openehr-store = "0.10"
+openehr-mssql = "0.12"
+openehr-store = "0.12"
 ```
 
 Requires Rust 1.98+ (edition 2024).
@@ -121,5 +121,5 @@ of its own beyond its dialect.
 ## Licence
 
 
-Any of these, at your option — MIT, Apache-2.0, BSD-3-Clause, GPL-2.0-only, or
-GPL-3.0-only. See [`LICENSE.md`](LICENSE.md).
+Any of these, at your option — MIT, Apache-2.0, BSD-3-Clause, GPL-2.0-only, GPL-3.0-only, OGL-UK-3.0, or
+CC-BY-SA-4.0. See [`LICENSE.md`](LICENSE.md).

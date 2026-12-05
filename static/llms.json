@@ -117,7 +117,7 @@
         {
           "title": "openehr-postgresql",
           "url": "https://openehr-rust.github.io/crates/openehr-postgresql/",
-          "description": "openEHR® persistence for PostgreSQL: schema dialect and DDL"
+          "description": "openEHR® persistence for PostgreSQL: schema dialect and a real Store"
         },
         {
           "title": "openehr-sqlite",
@@ -212,7 +212,7 @@
         {
           "title": "LICENSE.md",
           "url": "https://github.com/openehr-rust/openehr-rust/blob/main/LICENSE.md",
-          "description": "five licences, your choice of any one"
+          "description": "seven licences, your choice of any one"
         },
         {
           "title": "BENCHMARKS.md",

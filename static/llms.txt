@@ -33,7 +33,7 @@ This project is not affiliated with, endorsed by, or certified by openEHR Intern
 - [openehr-mssql](https://openehr-rust.github.io/crates/openehr-mssql/): openEHR® persistence for Microsoft SQL Server: schema dialect and DDL
 - [openehr-mysql](https://openehr-rust.github.io/crates/openehr-mysql/): openEHR® persistence for MySQL: schema dialect and DDL
 - [openehr-oracle](https://openehr-rust.github.io/crates/openehr-oracle/): openEHR® persistence for Oracle Database: schema dialect and DDL
-- [openehr-postgresql](https://openehr-rust.github.io/crates/openehr-postgresql/): openEHR® persistence for PostgreSQL: schema dialect and DDL
+- [openehr-postgresql](https://openehr-rust.github.io/crates/openehr-postgresql/): openEHR® persistence for PostgreSQL: schema dialect and a real Store
 - [openehr-sqlite](https://openehr-rust.github.io/crates/openehr-sqlite/): openEHR® persistence for SQLite: schema dialect and a complete embedded store
 - [openehr-store](https://openehr-rust.github.io/crates/openehr-store/): openEHR® store persistence in agnostic way: storage model, SQL dialect trait, commit semantics, and a conformance suite
 
@@ -58,7 +58,7 @@ This project is not affiliated with, endorsed by, or certified by openEHR Intern
 - [CHANGELOG.md](https://github.com/openehr-rust/openehr-rust/blob/main/CHANGELOG.md): what changed in each release, and why it was that version number
 - [NEWS.md](https://github.com/openehr-rust/openehr-rust/blob/main/NEWS.md): the short form of the changelog, and what is coming
 - [TRADEMARKS.md](https://github.com/openehr-rust/openehr-rust/blob/main/TRADEMARKS.md): the openEHR mark, what is and is not claimed
-- [LICENSE.md](https://github.com/openehr-rust/openehr-rust/blob/main/LICENSE.md): five licences, your choice of any one
+- [LICENSE.md](https://github.com/openehr-rust/openehr-rust/blob/main/LICENSE.md): seven licences, your choice of any one
 - [BENCHMARKS.md](https://github.com/openehr-rust/openehr-rust/blob/main/BENCHMARKS.md): what is measured, and why nothing here is gated on timing
 - [AI_STATEMENT.md](https://github.com/openehr-rust/openehr-rust/blob/main/AI_STATEMENT.md): how this code was written, and what that does and does not prove
 - [RFC.md](https://github.com/openehr-rust/openehr-rust/blob/main/RFC.md): what this project does not know, and the feedback that would change it
