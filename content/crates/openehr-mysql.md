@@ -10,7 +10,7 @@ openEHR® persistence for **MySQL 8.4** — the schema dialect.
 ## Conformance level: Schema
 
 This crate emits DDL for the shared openEHR schema, and a MySQL 8.4 server has
-executed it: five tables, seven indexes, idempotent on re-application, and both
+executed it: six tables and seven indexes, idempotent on re-application, and both
 append-only tables refusing `UPDATE` and `DELETE` with a row present and intact
 afterwards.
 
@@ -43,8 +43,8 @@ println!("{}", ddl_script(&MysqlDialect));
 
 ```toml
 [dependencies]
-openehr-mysql = "0.13"
-openehr-store = "0.13"
+openehr-mysql = "0.16"
+openehr-store = "0.16"
 ```
 
 Requires Rust 1.98+ (edition 2024).
@@ -100,8 +100,8 @@ assertions that it is *not* another engine's SQL.
 | --- | --- |
 | A `Store` | This crate is a dialect. Level **Schema** means the schema is emitted and the engine has executed it, not that this crate can talk to a database. |
 | A driver dependency | A dependency implies a capability, and readers reasonably infer one (`W16.4`). |
-| Archetype or template validation | Not implemented anywhere in this project (`lib:S1.4`). |
-| AQL execution | Parsed and statically checked by `openehr`, never executed (`S1.6`). |
+| Archetype or template validation | The store layer checks the Reference Model only. `openehr::am` can check an instance against an archetype held in memory, and no commit calls it (`lib:A-40`). |
+| AQL execution | `openehr-store` runs a bounded subset against a `Store`; this crate has none (`db:P6.20`). |
 
 ## Fuzzing
 

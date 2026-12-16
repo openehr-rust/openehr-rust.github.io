@@ -19,8 +19,8 @@ plaintext fallback. See [finding D-15](../spec/databases/audit.md#d-15--postgres
 
 The client offers the hybrid group `X25519MLKEM768` first, using the
 `aws-lc-rs` provider, and keeps classical groups for older servers
-(`db:O10.22`; building it needs a C compiler). **The server decides whether it
-is used.** PostgreSQL 18 does not offer it by default. With OpenSSL 3.5 or
+(`db:O10.22`; building it needs a C compiler, and see below). **The server
+decides whether it is used.** PostgreSQL 18 does not offer it by default. With OpenSSL 3.5 or
 later on the server, set:
 
 ```
@@ -67,12 +67,27 @@ use openehr_store::ddl_script;
 println!("{}", ddl_script(&PostgresqlDialect));
 ```
 
+
+### What building needs
+
+`aws-lc-sys` compiles native code, so a C compiler and linker are needed.
+Checked on 2026-12-07 (`aws-lc-sys` 0.47.0), CMake and NASM were not:
+
+| Target | Where | Without |
+| --- | --- | --- |
+| `aarch64-unknown-linux-gnu`, `-musl` | `rust:1.98-slim`, `rust:1.98-alpine` | CMake, NASM, `make`, `g++` (Alpine: Perl too) |
+| `aarch64-apple-darwin` | a Mac with Apple clang | CMake, NASM |
+| `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | GitHub runners | CMake and NASM off the `PATH` |
+
+`x86_64` Linux and macOS also build, on runners that have CMake installed. This
+was a one-off check: CI builds `x86_64` Linux only.
+
 ## Install
 
 ```toml
 [dependencies]
-openehr-postgresql = "0.13"
-openehr-store = "0.13"
+openehr-postgresql = "0.16"
+openehr-store = "0.16"
 ```
 
 Requires Rust 1.98+ (edition 2024).
@@ -135,8 +150,8 @@ untrusted issuer, and a plaintext-only server are refused.
 
 | Not here | Why |
 | --- | --- |
-| Archetype or template validation | Not implemented anywhere in this project (`lib:S1.4`). |
-| AQL execution | Parsed and statically checked by `openehr`, never executed (`S1.6`). |
+| Archetype or template validation | The store layer checks the Reference Model only. `openehr::am` can check an instance against an archetype held in memory, and no commit calls it (`lib:A-40`). |
+| General AQL execution | `openehr-store` runs a bounded subset against this store and refuses the rest by name (`db:P6.20`). |
 | A keyed-chain test | A gap in `openehr_store::conformance`'s own shared fixtures, not in this crate — `db:D-14`. The former two-system-race gap is closed (`db:D-17`). |
 
 ## Fuzzing

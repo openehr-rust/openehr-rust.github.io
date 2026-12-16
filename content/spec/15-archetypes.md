@@ -20,8 +20,8 @@ and never a pass. A partial constraint engine is still prohibited. What changed
 is that the refusal now lives inside an implementation instead of standing in
 for one.
 
-**Eighteen of these requirements are implemented; sixteen are not** (`K15.32`
-and `K15.33` were each satisfied in the change that added them).
+**19 are implemented, and 15 of the 34 archetype requirements are not**
+(`K15.32`–`K15.34` were each satisfied in the change that added them).
 `K15.1`–`K15.4` — the AOM2 object model — landed as `openehr::am` on
 2026-08-26; `K15.18`–`K15.23` — validating a Reference Model instance against
 an archetype, as a separate verdict from Reference-Model validation, never a
@@ -167,6 +167,11 @@ before the code does.
   distinguishes the two roles. The lexer MUST leave a list delimiter for the
   primitive-list parser rather than swallowing it into the preceding temporal
   literal (`A-85`).
+- **K15.34** `parse_definition` MUST bound how deeply objects nest, and refuse a
+  deeper source with an error rather than recurse into it. The bound is 64
+  object blocks below the root. A stack overflow cannot be caught and ends the
+  process (`db:T11.9`), and archetype text can come from outside it. `S1.15`
+  is about deserialization and does not cover this parser (`A-98`).
 - **K15.8** The crate MUST parse **ADL 1.4** archetypes and convert them to
   AOM2, because the published corpus is largely still written in it and a
   library that cannot read the corpus cannot validate against it. A converted
