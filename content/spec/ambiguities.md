@@ -20,9 +20,10 @@ FerroEHR thread itself), not something run here. Each entry below says
 gains the issue link and this line changes, rather than either being
 deleted or silently going stale.
 
-**Scope.** Seven entries: the five named when this register was proposed,
-and two added 2026-12-12 from adjudications made since (the ISO 8601 compact
-form, and a party with no `_type`) —
+**Scope.** Eight entries: the five named when this register was proposed,
+two added 2026-12-12 from adjudications made since (the ISO 8601 compact
+form, and a party with no `_type`), and one added 2026-12-24 (which nodes need
+a term definition) —
 not an attempt at the full count SEC's own framing implied. More belong
 here as they turn up; a partial register that says so is the honest
 starting point, not a reason to wait for a complete one that would take
@@ -224,6 +225,63 @@ the contract for producers that omit `_type`.
 
 **Filed upstream:** not yet. The question is whether `_type` is mandatory on
 every value of an abstract type, and if not, what a reader infers.
+
+## Which nodes need a term definition
+
+**ADL 2 and AOM2 disagree about alternatives.** Several nodes under one
+single-valued attribute are alternatives to each other. ADL 2 §4.3 says a term
+definition is mandatory for "the identifiers of nodes defined under container
+attributes, and multiple alternative nodes under single-valued attributes".
+AOM2 §4.2 requires one only for nodes under container attributes, and says it
+is optional for the children of a single-valued attribute. Both were read from
+`openEHR/specifications-AM` at `5423f25`, 2026-12-24.
+
+**Disposition.** `K15.36` follows AOM2, whose document owns the validity rule
+(`VATID`). Following ADL 2 would refuse 82 more files of the public corpus
+(`corpus.md`, run 12). `Archetype::undefined_codes` lists such a node, so a
+caller that wants the stricter reading can apply it.
+
+**Filed upstream:** not yet. The question is which of the two sentences is
+meant.
+
+## A container with no `cardinality` written
+
+**ADL 2 and AOM2 disagree.** ADL 2 §4.3 says "there is no default cardinality,
+since if none is shown, the relevant attribute is assumed to be single-valued",
+and that this holds "even for smarter parsers that can access the reference
+model". AOM2 gives `C_ATTRIBUTE` an `is_multiple` flag apart from its optional
+`cardinality`, and infers a child's occurrences from the "RM multiplicity of the
+owning attribute" when no cardinality is set. openEHR's own archetypes follow
+AOM2: 25 files of the public corpus leave it out of a container and give a child
+an upper bound above 1, among them the feature example `use_node_occurrences`.
+Archie, openEHR's reference implementation, reports no cardinality error when
+none is stated (`RmMultiplicityValidator`, read 2026-12-24).
+
+**Disposition.** Validation follows AOM2 (`K15.38`): refusing a sound record
+because its archetype left a keyword out is the worse error. So does the parser
+(`K15.39`), which knows openEHR's own containers and reads those 25 files. It
+refused them (`VACSO`) through 0.18.0.
+
+**Filed upstream:** not yet. The question is whether ADL 2's sentence still
+stands.
+
+## What a `description` section may hold
+
+**ADL 2's own example breaks the classes it illustrates.** ADL 2 §7.8 writes an
+author's `["date"] = <2003-08-03>`, an ODIN date, and `original_resource_uri` as
+one string. BASE types `original_author` as `Hash<String, String>` and
+`original_resource_uri` as `Hash<String, String>`, keyed by meaning. Separately,
+`resource_package_uri` is a `String` and the same example writes one, while
+openEHR's test archetype `full_meta_data` writes an ODIN URI. Read from
+`openEHR/specifications-AM` at `5423f25` and the BASE class definitions,
+2026-12-24.
+
+**Disposition.** `K15.37` follows the classes and refuses the first two by name.
+No file of the public corpus writes either. For `resource_package_uri` both
+spellings are read, since the text is the same.
+
+**Filed upstream:** not yet. The question is whether the example or the class is
+to be corrected.
 
 ---
 

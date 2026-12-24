@@ -5,6 +5,105 @@ Covers the eight published crates as a set: `openehr`, `openehr-store`,
 `openehr-mssql`, `openehr-oracle`. They are versioned in lockstep and released
 together.
 
+## Unreleased
+
+**If you validate records against archetypes, check your results again.** Versions
+through 0.18.0 report some conforming records as violations, and pass a record
+checked against a specialised archetype alone (`lib:A-177`–`A-180`).
+
+- **A specialised archetype no longer passes a record by itself** (`lib:K15.42`,
+  `lib:A-178`). It states only what it changes, so the report now lists its root as
+  unchecked and `is_conformant` is false. If yours is already merged with its
+  parent, say so with `Archetype::as_flat`; `Archetype::is_flat` answers which.
+- **An archetype that fills a slot is recognised** (`lib:A-177`). It was always
+  reported as `Unrecognised_node_id`.
+- **A class accepts those that inherit from it** (`lib:A-179`): a `DV_CODED_TEXT`
+  where `DV_TEXT` is allowed, a `POINT_EVENT` for `EVENT`.
+  `am::rm_class_conforms_to` answers the question for any two classes.
+- **A choice of data values is decided** (`lib:A-180`), by class and then by trying
+  each alternative. A value that breaks them all is the new violation
+  `Alternatives`.
+
+1,008 of the 1,379 ADL 2 files in openEHR's public collection now build an
+`Archetype`, up from 926.
+
+- **An archetype may leave the `cardinality` of a list unwritten** (`lib:K15.39`).
+  A child allowed more than once under `items`, `events` or another openEHR list
+  was refused (`VACSO`) unless the archetype wrote one.
+- `CAttribute::is_multiple` says whether an attribute is a list, and
+  `CAttribute::multiple` builds one with no stated size. The JSON form carries
+  `is_multiple` for such a list only.
+- `CObject::effective_occurrences` answers `0..*` for a child of such a list with
+  no `occurrences` of its own. It answered `0..1`.
+- `Archetype::new` and `check` ask for a term on each node directly under such a
+  list (`VATID`). Before, they listed it in `undefined_codes`.
+- **Ordering markers are read** (`lib:K15.40`). `after [id3]` and `before [id3]`, by
+  which a specialised archetype places its nodes among its parent's, were refused.
+  `CObject::sibling_order` returns the marker as a `SiblingOrder`. `Archetype::new`
+  and `check` refuse one that cannot be right (`VSSM`); whether the parent has the
+  node it names is not checked.
+
+## 0.18.0 — 2026-12-24
+
+All eight crates move to 0.18.0. A minor release because the minimum Rust version
+and a public signature changed.
+
+**If you validate records against archetypes read from ADL, upgrade.** Versions
+through 0.17.0 report conforming records as violations, and pass some that are
+not (`lib:A-173`, `lib:A-174`).
+
+What can stop your code compiling:
+
+- **The minimum Rust version is 1.99**, up from 1.98: two releases behind stable,
+  which is now 1.101 (`RV1`).
+- `am::CAttribute::existence` returns `Option<&MultiplicityInterval>`. `None`
+  means the archetype states none. `CAttribute::single` and `container` take an
+  `Option` there too; passing a `MultiplicityInterval` still compiles, but an
+  argument written `x.into()` needs its type named.
+
+What can behave differently:
+
+- `am::validate_against_archetype` and `validate_with_repository` report fewer
+  violations and find some they missed (first two entries below).
+- `am::Archetype::new` and `check` accept archetypes they refused, and refuse a
+  few they accepted. The rules they name have changed too.
+- `Archetype::specialisation_depth` can return a different number.
+- `ArchetypeTerminology::with_value_set` refuses a set whose own `ac`-code has no
+  definition.
+
+What changed, in detail:
+
+- **What an archetype leaves unstated is no longer a violation** (`lib:K15.38`).
+  Mentioning an optional attribute does not make it required (`lib:A-173`), a list
+  with no written `cardinality` is not limited to one member (`lib:A-175`), and an
+  attribute with no child constraints allows any value (`lib:A-176`).
+- **Two broken constraints are now reported** (`lib:A-174`): an attribute the
+  archetype prohibits, and a required child of an attribute that is absent.
+- The JSON form of an archetype leaves out an unstated `existence`. One written by
+  an earlier version has it filled in as `1..1`; read the ADL again to correct it.
+- **An ADL 2 file can become an `Archetype`** (`lib:K15.35`). `am::parse_language`
+  and `am::parse_terminology` read the two sections that had no reader; with
+  `parse_adl2_header` and `parse_definition` they supply all of
+  `Archetype::new`. 926 of the 1,379 ADL 2 files in openEHR's public collection
+  build one. `rules` and `annotations` still have no reader.
+- **The `description` section is read** (`lib:K15.37`). `am::parse_description`
+  returns a `ResourceDescription`: authors, licence, lifecycle state, and purpose
+  and use in each language.
+- **Valid archetypes are no longer refused for an undefined code**
+  (`lib:A-170`, `lib:K15.36`). A node needs a term under a container, as AOM2
+  says, not everywhere. `Archetype::undefined_codes` lists what was let through.
+  The value codes a constraint names are now checked, in tuples too, and so is
+  the root's concept code.
+- **A constraint whose value set is elsewhere is reported as unchecked**, not as
+  a violation (`lib:A-170`).
+- **Specialisation depth comes from the concept code** (`lib:A-171`), not from
+  hyphens in the name.
+- **A leading byte-order mark is read past** by both header readers
+  (`lib:A-172`).
+- The `VARDT` error names the class the definition constrains; it named nothing.
+- `ArchetypeTerminology` gained `with_translation`, `definition_in`,
+  `languages` and `value_set_codes`.
+
 ## 0.17.0 — 2026-12-24
 
 All eight crates move to 0.17.0, published 2026-12-24. A minor release because

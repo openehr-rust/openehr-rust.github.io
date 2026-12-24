@@ -86,11 +86,11 @@ was a one-off check: CI builds `x86_64` Linux only.
 
 ```toml
 [dependencies]
-openehr-postgresql = "0.17"
-openehr-store = "0.17"
+openehr-postgresql = "0.18"
+openehr-store = "0.18"
 ```
 
-Requires Rust 1.98+ (edition 2024).
+Requires Rust 1.99+ (edition 2024).
 
 ## What this crate owns
 
