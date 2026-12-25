@@ -5,6 +5,44 @@ Covers the eight published crates as a set: `openehr`, `openehr-store`,
 `openehr-mssql`, `openehr-oracle`. They are versioned in lockstep and released
 together.
 
+## 0.20.0 — 2026-12-25
+
+All eight crates move to 0.20.0. A minor release because
+checking a record against an archetype gives different answers. No public signature
+changed.
+
+**If you validate records against archetypes, check your results again.** Much that
+was reported unchecked now passes or is a violation.
+
+- **A record is checked against a specialised archetype and all of its parents**
+  (`lib:K15.44`). `validate_with_repository` takes the parents from the repository
+  you give it, for the archetype itself and for one that fills a slot. When a parent
+  cannot be found or merged, the report says why and does not pass.
+- **A slot accepts an archetype that specialises the one it names** (`lib:K15.41`),
+  such as a pump where the slot names a device. `validate_with_repository` looks its
+  parents up, and checks the content against its own archetype. One that does not
+  specialise it is now a violation. Both were reported unchecked.
+- **A slot's `include` and `exclude` are evaluated** (`lib:K15.46`). An archetype they
+  keep out is the new violation `ARCHETYPE_SLOT.includes` or
+  `ARCHETYPE_SLOT.excludes`. As ADL 2 has it, one of them alone is only advice.
+- **What fills an open slot is checked against its own archetype** when you give a
+  repository. It was not looked at. One the repository does not have is now reported
+  unchecked.
+- **Regular expressions on text are evaluated** (`lib:K15.45`), for the forms ADL 2
+  lists. They were reported unchecked. Any other form still is.
+- **A text that matches an expression passes when a literal is listed beside it**
+  (`lib:A-184`). It was reported as a violation. ADL cannot state such a list, so
+  this affects only constraints built in code or read from JSON.
+- `am::flatten` refuses an archetype that fills a slot its parent keeps it out of
+  (`VARXS`).
+- `am::flatten_with_repository` does the merge alone. To check many records against
+  one archetype, merge it once and give the result.
+- **A slot that names `v1` accepts `v1.0.3` from the repository** (`lib:A-183`). Before,
+  the version had to match as text, so a slot that names only a major version, as most
+  published ones do, was reported unchecked.
+  If your repository returns a release for a major version, records now get a verdict
+  there, and can have new violations.
+
 ## 0.19.0 — 2026-12-24
 
 All eight crates move to 0.19.0. A minor release because

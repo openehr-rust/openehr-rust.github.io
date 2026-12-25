@@ -20,8 +20,8 @@ and never a pass. A partial constraint engine is still prohibited. What changed
 is that the refusal now lives inside an implementation instead of standing in
 for one.
 
-**30 are implemented, and 13 of the 43 archetype requirements are not**
-(`K15.32`–`K15.43` were each satisfied in the change that added them).
+**33 are implemented, and 13 of the 46 archetype requirements are not**
+(`K15.32`–`K15.46` were each satisfied in the change that added them).
 `K15.1`–`K15.4` — the AOM2 object model — landed as `openehr::am` on
 2026-08-26; `K15.18`–`K15.23` — validating a Reference Model instance against
 an archetype, as a separate verdict from Reference-Model validation, never a
@@ -38,19 +38,16 @@ parser that reads a *whole* ADL archetype (the header, `language`,
 `Archetype`; `description` is read beside it, `K15.37`; `rules` and
 `annotations` are not read), no
 ADL 1.4 body, no template expansion, no
-operational template, and flattening in part: `am::flatten` merges an
-archetype with its parent, one level for each call, and refuses what it cannot
-merge (`K15.43`). `validate_with_repository` does not call it. It validates each
-resolved `Archetype` **as given**, not as a flattened OPT2 would be. An `ARCHETYPE_SLOT` is
+operational template, and flattening in part: an archetype is merged with its
+parents, and what cannot be merged is refused (`K15.43`, `K15.44`).
+`validate_with_repository` does that first. It does not check against an OPT2. An `ARCHETYPE_SLOT` is
 checked against its own `is_closed` rule through the instance's
 `ARCHETYPED.archetype_id`, which `crate::path::Node::archetype_details`
-exposes since `A-60`; a slot restricted by `include`/`exclude` assertions
-carries them (`A-66`) and does not evaluate them (`K15.10`), so its filler
-is reported unchecked rather than passed. So the crate can now tell you
+exposes since `A-60`, and against its `include` and `exclude` (`K15.46`). So the crate can now tell you
 whether a `COMPOSITION` conforms to an archetype you built, already have,
 or can retrieve through a repository you supply, and still cannot tell you
-whether it conforms to the *published* archetype unless whatever produced
-or retrieved that `Archetype` already merged it with its parents. [`audit.md`](audit.md) **A-40** keeps the remaining
+whether it conforms to a *published* archetype whose parents it cannot merge, or
+that states `rules`. [`audit.md`](audit.md) **A-40** keeps the remaining
 gap visible until the code closes it (`C0.9`), and `K15.30` is what stops the
 documentation from moving
 before the code does.
@@ -178,8 +175,10 @@ before the code does.
   - The root of an archetype carries that archetype's identifier in place of a
     code ([Architecture Overview](https://specifications.openehr.org/releases/BASE/latest/architecture_overview.html),
     *Archetype-enabling of Reference Model Data*). It MUST be matched to a filled
-    slot that names the archetype, at any version with the same major number, or
-    else to an open slot for its class.
+    slot that names the archetype, at any version with the same major number; or
+    else, where a repository has its parents, to one that names the nearest of them
+    (amended 2026-12-24); or else to an open slot for its class. It MUST be checked
+    against its own archetype, which asks for all that its parents do.
   - A data value carries neither. It MUST be checked against the alternatives for
     the class nearest its own: one for `DV_CODED_TEXT` holds a coded text, though
     another allows any `DV_TEXT` (`A-181`). Where several are for that class each
@@ -193,7 +192,8 @@ before the code does.
     the verdict depends on it, the node MUST be reported unchecked (`K15.20`).
 
   Limits, and so declared: an archetype in a slot filled with another one may
-  specialise it. That is not looked up, and is reported unchecked. Whether the
+  specialise it. Without a repository, or where one does not have its parents, that
+  is not known, and is reported unchecked. Whether the
   record's root names the archetype it is checked against is left to the caller.
   Added 2026-12-24 (`A-177`, `A-179`, `A-180`).
 - **K15.42** **A specialised archetype MUST NOT pass a record by itself.** It
@@ -362,7 +362,41 @@ before the code does.
   slot fillers, and MUST define the subset it evaluates. An artefact whose
   assertions fall outside that subset MUST be refused **for validation
   purposes** (`K15.17`) rather than validated with those assertions ignored.
-  Carrying them losslessly is still required (`K15.3`).
+  Carrying them losslessly is still required (`K15.3`). For slots the subset is
+  `K15.46`'s. Nothing reads `rules`.
+- **K15.45** **A regular expression MUST be matched as ADL 2 §4.5 defines it, or
+  reported as not read.** The forms are `.`, sets, groups, `|`, `*`, `+`, `?`,
+  `{m,n}`, `\d`, `\D`, `\s` and `\S`.
+
+  - It covers the whole of the text, and case matters.
+  - A `C_STRING` value MUST be one that a literal or an expression in the list
+    allows.
+  - An expression with any other form of Perl's (an anchor, `\w`, a lazy count),
+    or one too large, MUST leave the value unchecked with the reason, unless
+    another item allows it.
+  - Matching MUST NOT take time exponential in the text or the expression. Both can
+    come from outside.
+
+  Limits, and so declared: `\d` is `0` to `9` only, `.` includes a line break, and
+  whether one expression is narrower than another is not worked out. Added
+  2026-12-24.
+- **K15.46** **An archetype that fills a slot MUST be one the slot lets in** (ADL 2
+  §4.3, *Formal Semantics*).
+
+  - `include` or `exclude` alone is a recommendation, and forbids nothing.
+  - As a pair one of them MUST be `/.*/`. Then only what the other includes may
+    fill the slot, or nothing that it excludes.
+  - The identifier is matched with the version the record states, and with its major
+    number alone, so `\.v1` takes `v1.0.3`.
+  - Any other pair, an assertion on something else than `archetype_id/value`, or an
+    expression not read, MUST be reported unchecked.
+  - With a repository, the content MUST also be checked against the archetype that
+    fills the slot.
+  - Merging refuses a filler the parent's slot does not let in (`VARXS`).
+
+  Limits, and so declared: without a repository the content is not checked, and the
+  verdict is about this archetype alone. A specialised archetype that changes a
+  slot's assertions is not merged (`K15.43`). Added 2026-12-24.
 
 ## 15.3 Specialisation and flattening
 
@@ -394,15 +428,30 @@ before the code does.
     apart from a defect.
 
   Limits, and so declared. These are refused as not supported, though each may be
-  valid: a slot whose `include` or `exclude` assertions would have to be compared
-  (`K15.10`); a change inside an archetype used by name; two constraints whose
+  valid: a slot whose `include` or `exclude` assertions change; a change inside an archetype used by name; two constraints whose
   order is not known, such as two different regular expressions; nodes that
   replace one the parent counts, where that count can no longer be stated; a
   `use_node` to a node the child replaces; a node with no code; and a parent with
   Reference Model overlays. A path in the child that adds an attribute the parent does not state is
   accepted, though one of openEHR's own examples calls that a fault
   ([ambiguities](ambiguities.md)). No repository is read: the caller finds the
-  parent. Added 2026-12-24.
+  parent, or uses `K15.44`. Added 2026-12-24.
+- **K15.44** **An archetype MUST be merged with its whole lineage or not at all.**
+  `am::flatten_with_repository` takes each parent from the repository, up to one
+  that is flat, and merges them from the top down (`K15.12`).
+
+  - Each parent MUST be the one named, by `K15.26`'s rule, and one level less
+    deep than its child, so a lineage that names itself is refused and does not
+    loop.
+  - A parent whose provenance is not established is refused unless the caller opts
+    in, and the result names each one used so (`K15.26`).
+  - The error MUST name the archetype at fault, which may be a parent.
+  - `validate_with_repository` MUST check a record against the merged archetype,
+    for the one it is given and for each filler. Where that fails, the report says
+    why, and `K15.42` applies: the root is unchecked, and never a pass.
+
+  Limits, and so declared: the merge is done again for each call and each filler
+  in the record. Added 2026-12-24.
 
 ## 15.4 Templates and operational templates
 
@@ -466,7 +515,8 @@ before the code does.
   capability and readers reasonably infer one (`db:W16.4`); an `openehr` that
   pulled in an HTTP client would be claiming retrieval it does not do.
 - **K15.26** A retrieved artefact MUST be verified to be the one requested —
-  identifier and revision — and MUST be cached with its provenance: source,
+  identifier and revision, as far as the request states them, so `v1` is answered
+  by `v1.0.3` and `v1.0.2` is not (amended 2026-12-24, `A-183`) — and MUST be cached with its provenance: source,
   revision, retrieval time, and content digest. An artefact whose provenance
   cannot be established MUST NOT be used for validation unless the caller opts
   in explicitly, and the verdict MUST record that it did.
