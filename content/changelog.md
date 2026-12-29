@@ -5,6 +5,61 @@ Covers the eight published crates as a set: `openehr`, `openehr-store`,
 `openehr-mssql`, `openehr-oracle`. They are versioned in lockstep and released
 together.
 
+## 0.21.0 — 2026-12-29
+
+All eight crates are published at 0.21.0. A minor release because
+archetype validation now follows `use_node` references, flattening adds
+`exclusive_redefinitions` to flat JSON, and `openehr::am::parse_annotations`
+is added.
+
+**If you validate records against archetypes, check your results again.**
+`use_node` references that previously stayed unchecked now produce verdicts.
+
+- Validation now follows `use_node` references to complex objects in a flat
+  archetype, including references inside a slot filler. Previously it
+  reported every reference as unchecked. Errors point to the reference
+  in the record. Unresolved targets still leave checks open.
+- Flattening previously allowed some replacements to widen the target's
+  class or occurrence limit. It now checks both and refuses references
+  to other references (`lib:A-188`).
+- Inherited `use_node` paths now follow a unique replacement. If the
+  target is excluded, a reference with its own count keeps the target's
+  content constraints and resolves nested references inside it (expanding
+  nested locally counted references to excluded targets, while refusing
+  cycles and missing targets). The initial implementation could lose them
+  and accept a Boolean where text was required (`lib:A-189`).
+
+- `openehr::am::flatten` preserves the shared limit when several optional
+  alternatives replace one optional container member (`lib:K15.43`).
+  Flat JSON stores the replaced codes in `exclusive_redefinitions` and
+  omits the field when empty. Older readers ignore this limit. Use an
+  updated reader to validate records against these flat archetypes. A
+  member matching several alternatives counts once towards their shared
+  limit (`lib:K15.41`).
+
+- A `C_STRING` regular expression previously allowed its own spelling as a
+  literal (`lib:A-185`). Redirected `use_node` references are now reported
+  as unsupported. They previously produced a spurious type error
+  (`lib:A-187`).
+
+- `openehr::am::parse_annotations` reads ADL 2 documentation by language,
+  path and tag (`lib:K15.47`). The ADL 2 header reader previously described
+  several sections with separate readers as unimplemented. Its error now
+  explains where the header ends. The annotations JSON reader now ignores
+  unknown fields, including `_type` (`lib:A-186`).
+
+- PostgreSQL's live restore drill now compares a logical dump with recovery
+  from a base backup and archived WAL (`db:O10.19`). The test harness
+  allocates its own loopback ports (`db:D-61`).
+
+- The AQL parser now keeps pending `FROM` operators and grouped conditions
+  off the thread stack. The nesting limits remain at 128. The combined
+  limits previously needed about 3 MiB in debug builds (`lib:A-88`).
+
+- The `openehr-axa` container image ships its `Cargo.lock`, so that a scanner
+  can list all locked crates, including those for other targets, without
+  the separate SBOM (`W0.43`).
+
 ## 0.20.1 — 2026-12-27
 
 All eight crates are published at 0.20.1. This patch keeps every public

@@ -15,7 +15,7 @@ implements it and the test that exercises it; the specification sources
 re-fetched from `specifications.openehr.org` and `openEHR/specifications-TERM`;
 `cargo clippy --all-targets` and `cargo test` run clean.
 
-**183 findings, 183 in the table below: 24 High, 92 Medium, 67 Low. 175 fixed or
+**188 findings, 188 in the table below: 25 High, 96 Medium, 67 Low. 180 fixed or
 classified, 8 open.** These counts are checked against the table by CI
 (`claims` / *the audit summary counts itself correctly*) — if this paragraph
 and the table disagree, the table is correct (`W0.3`: never claim more than is
@@ -134,7 +134,7 @@ in the documentation, which is the class this register most exists to catch.
 | A-15 | High | Append-only was enforced in the schema on two engines of five | **fixed**, verified on PostgreSQL 18 and MySQL 8.4 |
 | A-16 | High | `Time`/`DateTime` panicked on a multi-byte character in the offset | **fixed**, regression pinned |
 | A-17 | Medium | The first property tests passed vacuously | **fixed**, mutation-verified |
-| A-40 | Medium | The Archetype Model is specified and mostly not implemented: §15 and `S1.21` are in force, 13 of the 46 archetype requirements with no code | open — object model, in-memory-archetype validation, and repository resolution of a filled slot built 2026-08-26/30; since 2026-12-24 an ADL 2 file's header, `language`, `definition` and `terminology` build an `Archetype` (`K15.35`) and its `description` is read (`K15.37`); an archetype is merged with its parents, refusing what it cannot (`K15.43`, `K15.44`); `rules` and `annotations`, ADL 1.4 bodies and template expansion are not built |
+| A-40 | Medium | The Archetype Model remains incomplete under `S1.21`, with 13 of the 47 archetype requirements still marked `spec` | open — object model, in-memory-archetype validation, and repository resolution of a filled slot built 2026-08-26/30; since 2026-12-24 an ADL 2 file's header, `language`, `definition` and `terminology` build an `Archetype` (`K15.35`) and separate readers handle `description` (`K15.37`) and `annotations` (`K15.47`, 2026-12-29); an archetype is merged with its parents, refusing what it cannot (`K15.43`, `K15.44`); `rules`, ADL 1.4 bodies and template expansion are not built |
 | A-41 | Low | The conformance matrix's own totals went stale a second time — 291 claimed, 300 in one sentence, 311 in the rows | **fixed** — re-derived mechanically to 344 on 2026-08-26 |
 | A-42 | Medium | Three invariants checked at construction and nowhere else: `AUDIT_DETAILS.System_id_valid`/`Change_type_valid` on a `VERSION`'s own `commit_audit`, `ISM_TRANSITION.Transition_valid`, `INTERVAL_EVENT.Math_function_validity` — `A-23`'s exact shape, recurring | **fixed** — a shared `check_audit_details` helper, and one group-membership check each beside the sibling check already there |
 | A-43 | Low | `base::Interval<T>` had only the BASE foundation type's element-membership function (`has`, named `contains` here); `intersects` and interval-vs-interval `contains` did not exist | **fixed** — `contains_interval` and `intersects`, both checked exactly at shared open/closed boundaries rather than approximated |
@@ -278,6 +278,11 @@ in the documentation, which is the class this register most exists to catch.
 | A-182 | Medium | `am::parse_definition` misread the strength of a terminology constraint. ADL 2 writes `defining_code matches {preferred [ac1]}`; it was read as a node of class `preferred` with the code `ac1`, and nothing said so. The published grammar has no rule for the four words, only the text does. No file of the public corpus uses one. Found 2026-12-24 by a test that compares two constraints. | **fixed** 2026-12-24: `required`, `extensible`, `preferred` and `example` are read into `constraint_status`. 0.18.0 and earlier are affected. Released in 0.19.0 |
 | A-183 | Medium | An archetype in a filled slot was resolved only where the repository held one with exactly the version text the slot wrote. A slot that names `…device.v1` got "a different archetype than the one requested" for `…device.v1.0.3`, so its content was left unchecked. 315 of the 350 such references in the public ADL 2 corpus state the major version alone. No record passed because of it. A slot that names an archetype with a namespace was never resolved either. Found 2026-12-24 while finding parents by the same rule. | **fixed** 2026-12-24: the answer is held to each part of the version, the maturity and the namespace the reference states (`K15.26`). 0.19.0 and earlier are affected |
 | A-184 | Low | A text value was reported as a violation of a `C_STRING` that lists both a literal and a regular expression, when it matched the expression and not the literal. An assumed value was refused for the same reason. ADL 2 gives a string either literals or one expression, so only a constraint built in memory or read from JSON could hold both. Found 2026-12-24 while matching expressions. | **fixed** 2026-12-24: any item of the list may allow the value (`K15.45`). 0.19.0 and earlier are affected |
+| A-185 | Medium | A `C_STRING` expression such as `/red/` allowed its own spelling as a literal, both in a record and as an assumed value. The shortcut in `5044464` tested equality before distinguishing expressions from literals. | **fixed** 2026-12-29: only literals take the shortcut (`K15.45`). Affects 0.20.1 |
+| A-186 | Medium | The new `ResourceAnnotations` reader in `d216096` rejected JSON with extra members, including `_type`, contrary to `J9.9`. | **fixed** 2026-12-29: ignore unmodelled JSON fields. Duplicate modelled keys still fail and the ODIN reader still refuses unknown groups (`K15.47`). Unreleased |
+| A-187 | Medium | A redefinition of a `use_node` with a different target was refused as a change of meta-type (`VSONT`). Both objects are proxies. The same misdiagnosis applied to a restated proxy with changes below it. | **fixed** 2026-12-29: report these changes as unsupported at the proxy's path (`K15.43`, corpus run 20). Narrowing has yet to be established |
+| A-188 | Medium | Flattening a `use_node` could infer the target's count from the reference's container. A child could replace a reference to an `ELEMENT` under cardinality `0..1` with two elements, or even a `CLUSTER` where the reference named `ITEM`. The final lookup also accepted references to other references. | **fixed** 2026-12-29: resolve one complex target and its owner, check both classes, and preserve deferred bounds (`K15.32`, `K15.41`, `K15.43`). Affects 0.20.1 |
+| A-189 | High | Excluding a target erased the constraints of a `use_node` that still permitted a member by its own count. On `1f9a116`, a Boolean passed where the parent allowed only text. Earlier validation reported the reference as unchecked. | **fixed** 2026-12-29: copy the original constraints to the live reference before returning the flat form, or refuse where they cannot be preserved (`K15.13`, `K15.43`). The false pass was unreleased |
 
 
 ---
@@ -2401,9 +2406,10 @@ built 2026-08-30; a bounded `definition`-only cADL parser (`am::cadl`, not
 assumed values (`A-62`, `A-64`); readers for the `language` and
 `terminology` sections built 2026-12-24 (`K15.35`), so that with the header and
 `definition` an ADL 2 file builds an `Archetype`; a `description` reader built
-the same day (`K15.37`); still no `rules` or `annotations` parsing, no flattening, and no template expansion.
-What follows was written before that, and "does not build an `Archetype`" in it
-is no longer so.**
+the same day (`K15.37`). Flattening is partial (`K15.43`, `K15.44`).
+The `annotations` reader landed on 2026-12-29 (`K15.47`). There is still
+no `rules` reader and no template expansion.
+Scope reviewed 2026-12-29.**
 
 **What happened.** `S1.4` — *the crate MUST NOT implement the Archetype Model* —
 was withdrawn on 2026-08-26 and replaced by `S1.21` and
@@ -2423,7 +2429,8 @@ than dropped. `K15.18`–`K15.23` are implemented and tested since 2026-08-30:
 `openehr::am::validate` walks a Reference Model instance against an
 `Archetype`'s definition — existence, cardinality, occurrences, RM class and
 node identity, and primitive value constraints — reports a construct it cannot
-check (a slot filler, an unmodelled primitive kind, a `C_STRING` pattern) as
+check (a filler without a repository, an unmodelled primitive kind, a
+`C_STRING` pattern outside the supported forms of `K15.45`) as
 *unchecked* rather than passing it, and keeps the verdict a distinct type from
 [`crate::validation`]'s, per `K15.19`. `K15.24`–`K15.27` are implemented and
 tested since 2026-08-30 as well: `openehr::am::repository` defines the
@@ -2434,36 +2441,36 @@ caller to opt in before validating against a result with no established
 provenance (`K15.26`), and never treating a retrieval failure as a pass
 (`K15.27`).
 
-**Sixteen requirements have no code, as re-counted 2026-09-03 (eighteen on
-2026-08-30).** No *complete* ADL 2 parser (`K15.5`) — `am::cadl`, built
-2026-09-02 (`A-40`'s own status line above), reads `definition`'s own
-`c_complex_object` grammar rule for every node kind but
-`SIBLING_ORDER` (`A-62`–`A-67`), not the header, specialisation,
-terminology, rules, or annotations `K15.5` itself requires, and does not
-build an `Archetype`.
+**Recounted 2026-12-29.** The [matrix](conformance-matrix.md) marks
+13 of the 47 archetype requirements `spec`. Including `S1.21` brings the
+total to 14. The September count of sixteen included `S1.21` and preceded
+the implementation of `K15.12` and `K15.13`. Some open requirements have
+partial implementations.
 
-**Corrected 2026-09-07.** This sentence named a closed `ARCHETYPE_SLOT` as a
-second thing `am::cadl` could not read, alongside `SIBLING_ORDER`. That was
-true when written and false by the end of the same day: `A-73`, found later
-on 2026-09-03 by the same corpus run, closed it — the refusal had outlived
-its own reason once `A-71` made `occurrences` an `Option`. `src/am/mod.rs`'s
-own module documentation was corrected at the time; this sentence was not,
-which is the exact drift the recurring "close `A-40`'s own residual wording"
-backlog item exists to catch. `K15.5`'s own unmet status is unaffected — a
-closed slot was one sentence's worth of description within `am::cadl`'s
-already-narrower scope, not a `K15.x` id of its own, so the sixteen-count
-below does not change; only what is still missing within that scope does.
+The earlier account said the definition reader could not read a closed
+`ARCHETYPE_SLOT` or `SIBLING_ORDER`. The first was corrected on 2026-09-07
+after `A-73`. The second became stale with `K15.40` on 2026-12-24.
+`K15.5` remains open. The corpus runner combines the section readers
+to build an `Archetype` from four sections. `openehr-archetype` also
+reads the metadata and reports any refusal. `rules` and
+`component_terminologies` remain unread.
 
 `K15.6`–`K15.7` — that an unimplemented construct is
 refused by name at its offset, never skipped or returned as a partial tree —
-moved to **•** on 2026-09-03: they are properties of a parser, `am::cadl`
-and the two header readers are the parsers this crate has, and each is
-tested for exactly that discipline (the matrix names the tests). Still fully
-absent: ADL 1.4 ingestion (`K15.8`–`K15.10`) and template expansion or
-operational template (`K15.14`–`K15.17`). Flattening is partly built since
+moved to **•** on 2026-09-03, with tests for `am::cadl` and the two
+header readers. ADL 1.4 body ingestion and conversion (`K15.8`, `K15.9`)
+remain open. Slot assertions are read (`K15.46`), but `rules` still
+blocks `K15.10`. Template expansion and operational templates
+(`K15.14`–`K15.17`) remain open. Flattening is partly built since
 2026-12-24: an archetype is merged with its parents, and what cannot be merged is
-refused (`K15.43`, `K15.44`). For a caller, the practically important
-sentence is now narrower still: this crate can tell you whether a
+refused (`K15.43`, `K15.44`). Since 2026-12-29 optional alternatives can
+share one upper bound after the parent node is removed (corpus run 20).
+A reference now follows a unique replacement even along a nested path.
+Other shared counts, ambiguous replacements, and copying an excluded
+target containing further references still limit `K15.11` (`A-189`).
+Validation now checks local references against the current flat definition
+(`A-188`), including a definition retrieved for a slot filler.
+This crate can tell you whether a
 `COMPOSITION` conforms to an archetype it already holds in memory or can
 retrieve through a repository it is given, and still cannot tell you whether
 it conforms to the *published* archetype named on the instance, because
@@ -2480,66 +2487,30 @@ believing its own documentation twice (**W-09**, **A-26**). The register is wher
 the distance between the specification and the code is kept visible, and 32
 requirements was the largest such distance this crate has carried.
 
-**Evidence a reader can check, corrected 2026-09-13 — stale since the module it
-describes grew past it.** `grep -rln "K15\." openehr/src` returns fourteen files,
-all under `am/`, plus `lib.rs` and `validation.rs` — still no flattening module,
-which is the one absence that has held throughout. It is **not** still true, and
-had not been since 2026-08-30, that there is "no parser module, no ...
-retrieval": `am::cadl`/`am::adl2`/`am::adl14` (parsers, `K15.5`–`K15.7`) and
-`am::repository` (retrieval, `K15.24`–`K15.27`) are two of those fourteen files,
-both already named by this finding's own status line above. This sentence was
-written at the 2026-08-26 reversal, before either existed, and nobody re-read it
-against the module once they did — exactly the drift the recurring "close
-`A-40`'s own residual wording" backlog item exists to catch, caught here for the
-first time against *this* sentence specifically (the closed-slot sentence was
-caught the same way on 2026-09-07, above).
+**Evidence, corrected 2026-09-13 and reviewed 2026-12-29.** The August
+account said there were no parsers and no repository abstraction. The
+September correction pointed to `am::cadl`, `am::adl2`, `am::adl14` and
+`am::repository`. It still described flattening as absent. See
+[`am::flatten`](../src/am/flatten.rs) and the matrix tests for `K15.43`
+and `K15.44` for the operations now supported and the remaining refusals.
 
-The row count is corrected the same day, mechanically re-derived rather than
-hand-counted: [`conformance-matrix.md`](conformance-matrix.md) has fourteen §15
-rows covering all thirty-two `K15.x` ids (a row may bundle several, as
-`K15.18`–`K15.23` does); expanding every row, **fifteen ids read `spec`,
-seventeen read `•`** and name the tests that earn them — not "twenty-two … read
-`spec` … fourteen read `•`", the original 2026-08-26 sentence, describing the
-reversal's very first moment before any of `K15.1`–`K15.4`, the header readers,
-`am::cadl`, `am::validate`, or `am::repository` existed to move a row off
-`spec`. The **sixteen**-requirement count in this finding's own next paragraph
-(dated 2026-09-03) is a full step closer to today's actual fifteen and is left
-as written — re-checked against `git log` on `conformance-matrix.md` before
-touching it, which shows no `K15.x` row has changed *status* since 2026-09-03
-(only citation lists inside `K15.5`/`K15.6`–`K15.7`'s own descriptions grew, as
-`A-72`–`A-82` were each folded in); the one-id difference is `K15.32`, born
-already `•` the same day (`A-71`, same commit that carried the corpus finding
-the "sixteen" recount responded to) — a same-day sequencing artefact between two
-edits, not a requirement quietly satisfied and never counted. The substantive
-gap this finding exists to state — header, specialisation, terminology, rules,
-annotations parsing; ADL 1.4 ingestion; flattening; template expansion, all
-still absent — is unchanged by any of the arithmetic above.
+That correction also attributed the difference between sixteen and fifteen
+open requirements to `K15.32`. Adding an already satisfied requirement
+could not change the number open. Expanding the ranges in the September
+matrix gave fifteen open `K15` ids. The sixteenth was `S1.21`.
 
-**What holds in the meantime.** `K15.30`: every entry point that would implement
-an unbuilt part of §15 refuses explicitly, and no documentation may state or
-imply that this crate validates against a *published* archetype — only against
-one already held in memory, and `openehr::am::validate`'s own module
-documentation says so before it says anything else. `openehr::am`'s own module
-header carries the table of what is and is not built, and `validation`'s header
-keeps the sentence that passing Reference-Model validation does not mean an
-instance conforms to its archetype. `K15.31`: a partial implementation is not
-described as more archetype support than it is — validation without a parser or
-flattening is validation of what is handed to it, and must be called that.
-`L10.2`, amended, keeps the sentence that a passing composition may still
-violate its archetype in place until the matrix says every requirement in §15 is
-satisfied.
+**What holds in the meantime.** `K15.30` and `K15.31` require an explicit
+refusal for missing functionality and limit what the documentation can
+claim. The [module table](../src/am/mod.rs) records the boundaries.
+Reference Model validation alone cannot establish conformance to the
+archetype named on the instance (`L10.2`).
 
-**Residual, and it is real.** The scope reversal leaves citations elsewhere in
-the repository that point at a withdrawn requirement while stating a reason that
-is no longer the reason: `openehr-store/src/store.rs`,
-`openehr-store/src/schema.rs`, `openehr-fuzz/README.md`, and the engine crates'
-"not implemented anywhere (`lib:S1.4`)" rows. Every one of them remains
-**factually** correct about the code — nothing implements archetypes — and every
-one now cites a withdrawn decision instead of an unbuilt requirement. They are
-not rewritten here on purpose: `W0.6` says a citation's whole value is that it
-does not change, and a mass rewrite during a specification change is how a
-citation stops meaning anything. They are re-pointed when the code they describe
-changes, and this paragraph is the record that they are known.
+**Historical citations, reviewed 2026-12-29.** The reversal of `S1.4`
+originally left references to the withdrawn requirement in
+`openehr-store/src/store.rs`, `openehr-store/src/schema.rs`,
+`openehr-fuzz/README.md` and the engine READMEs. The cited passages no
+longer refer to that withdrawal. The database engine floor (`db:S1.4`)
+has a separate meaning.
 
 **Residual, added 2026-08-30, closed 2026-09-02.** `validate_with_repository`
 resolves a `C_ARCHETYPE_ROOT`, but a bare `ARCHETYPE_SLOT` stayed unchecked
@@ -2550,24 +2521,14 @@ is where the identity of whatever fills a slot actually lives. `A-60` added
 `Node::archetype_details()` and rewired `am::validate`'s slot handling
 (`walk_slot`) around it: a closed slot filled anyway is now a real
 violation, an unrestricted slot's filler needs no further check, and a slot
-correctly left open needs none either — only a *restricted* slot's filler
-(`includes`/`excludes`) remains unchecked, and that residual is `K15.10`'s
-own, tracked below rather than here.
+correctly left open needs none either. Restricted slots are covered below.
 
-**Residual, added 2026-09-02, narrowed 2026-09-02.** `K15.10` itself — the
-full BEOM assertion grammar — remains unimplemented, but `A-66` closed the
-part of it that mattered in practice: `am::cadl` now parses `matches
-{ include ... exclude ... }` for the one assertion shape every real
-`ARCHETYPE_SLOT` this repository has found actually uses,
-`constraint_expr`'s own `bound_path SYM_MATCHES CONTAINED_REGEXP`
-alternative, refusing anything richer by name. `A-60`'s own `walk_slot`
-is unchanged and still cannot evaluate what it now parses: carrying an
-assertion's text (`ArchetypeSlot::including`/`excluding`) is not the same
-as evaluating it, and nothing here compiles a regex or resolves a
-`bound_path` against instance data. That gap — turning a carried
-assertion into a real `Conforms`/`Violates` verdict — is what remains of
-`K15.10`, not the parsing this residual originally described. *Closed for slots
-2026-12-24* (`K15.45`, `K15.46`); `rules` are still not read.
+**Slot assertions, added 2026-09-02, closed for slots 2026-12-24.**
+`A-66` added parsing of the `bound_path SYM_MATCHES CONTAINED_REGEXP`
+form of `include` and `exclude`. At the time `walk_slot` could only
+report a restricted slot as unchecked. It now evaluates the supported
+forms (`K15.45`, `K15.46`). The wider assertion language in `rules`
+remains open under `K15.10`.
 
 **Residual, added 2026-09-02, closed 2026-09-02.** `am::cadl` could not
 parse any ISO8601 date, time, date-time, or duration literal at all,
@@ -3253,6 +3214,10 @@ a new defect. The one real gap in the same identifier is already on record:
 one this parent-identifier check adds.
 
 ## A-53 — `C_COMPLEX_OBJECT_PROXY` did not exist under any name
+
+**Update 2026-12-29.** The account below describes the original reader.
+Validation now resolves references in flat archetypes and reports unresolved
+targets as unchecked (`K15.41`, `A-188`).
 
 **Severity: Medium. Status: fixed, residual documented.**
 
@@ -5125,11 +5090,17 @@ be much higher than 128.
 
 **Fixed 2026-12-03.** Height is computed as each node is built and refused past
 128; parentheses are counted separately, per `FROM` clause and per class
-predicate; recursion keeps its own counter. The test that found no overflow at
-first did: all three counters at their limits need about 3 MiB in an
-unoptimised build and under 512 KiB with optimisation. The unoptimised figure
-is above a spawned thread's 2 MiB default and is left standing: a service runs
-optimised.
+predicate; recursion keeps its own counter. At the combined limits the December 3 test needed about 3 MiB in an
+unoptimised build and under 512 KiB with optimisation. The test allowed
+8 MiB in debug builds, concealing the cost on a 2 MiB worker thread.
+
+**Follow-up 2026-12-29.** The parser now keeps pending containment operators
+and condition groups in vectors. Each group preserves its left operands
+and their heights. Pending `NOT` and containment operators still share the
+depth limit with function arguments and path predicates. The stack test
+now parses, renders and reparses the combined limits on a 2 MiB thread in
+debug and a 1 MiB thread in release. Both passed locally. No nesting limit
+was lowered.
 
 
 ## A-89 — the in-memory historical read follows insertion order

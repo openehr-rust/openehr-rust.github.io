@@ -20,8 +20,8 @@ and never a pass. A partial constraint engine is still prohibited. What changed
 is that the refusal now lives inside an implementation instead of standing in
 for one.
 
-**33 are implemented, and 13 of the 46 archetype requirements are not**
-(`K15.32`–`K15.46` were each satisfied in the change that added them).
+**34 are implemented, and 13 of the 47 archetype requirements are not**
+(`K15.32`–`K15.47` were each satisfied in the change that added them).
 `K15.1`–`K15.4` — the AOM2 object model — landed as `openehr::am` on
 2026-08-26; `K15.18`–`K15.23` — validating a Reference Model instance against
 an archetype, as a separate verdict from Reference-Model validation, never a
@@ -35,8 +35,8 @@ existed to be held to them (`A-62`–`A-67`). All four with tests named in the
 [conformance matrix](conformance-matrix.md). What remains is still real: no
 parser that reads a *whole* ADL archetype (the header, `language`,
 `definition` and `terminology` of an ADL 2 file are read, and together build an
-`Archetype`; `description` is read beside it, `K15.37`; `rules` and
-`annotations` are not read), no
+`Archetype`. Separate readers handle `description` and `annotations`
+under `K15.37` and `K15.47`. There is no reader for `rules`), no
 ADL 1.4 body, no template expansion, no
 operational template, and flattening in part: an archetype is merged with its
 parents, and what cannot be merged is refused (`K15.43`, `K15.44`).
@@ -77,15 +77,12 @@ before the code does.
   enforcing it. An archetype authored against an older AM is readable, and what
   it declares is preserved so a caller can decide.
 
-  **Checked, not fixed, 2026-09-06.** This remains unmet, and now for a
-  specific reason rather than a general one: every AM citation in `src/am/`
-  reads `openEHR/specifications-AM`'s `master` branch at an unrecorded time,
-  not a numbered release. The latest tagged release is `Release-2.3.0`
-  (2024-03-20), but two sampled files this crate cites have both changed on
-  `master` since that tag — so naming "AOM 2.3.0" here would be a number
-  nobody checked the crate's actual behaviour against, which is the exact
-  shape of claim this repository's own culture forbids. See
-  [`releases.md`](releases.md).
+  **Corrected 2026-12-29.** The September review overlooked
+  `am::AM_RELEASE`, which has named 2.3.0 since `fe01c63`. The matrix test
+  checks the target and preservation of an artefact's own versions.
+  [Release provenance](releases.md) records a separate gap. Some sources
+  were read from an unpinned branch, so declaring the target does not
+  establish conformance to every detail of that release.
 - **K15.3** Every AOM2 type MUST round-trip losslessly through the
   serialisations the crate accepts (§9 governs the JSON form). `S1.13` applies
   unchanged: not interpreting a construct is not a licence to lose it.
@@ -107,13 +104,19 @@ before the code does.
   `C_ATTRIBUTE` — it MUST come from `effective_occurrences()`: lower bound
   `0`; upper bound the owning `C_ATTRIBUTE.cardinality`'s upper bound if
   one is set, else the Reference Model multiplicity of the owning attribute.
-  The crate has no table of Reference Model multiplicities; it MUST apply
-  the same rule its `C_ATTRIBUTE` constructors already commit to — an
-  attribute built without a cardinality is single-valued, multiplicity `1`
-  — and say so, rather than consult one it does not have. Added 2026-09-03
+  When no cardinality is stated, `K15.39` determines the multiplicity. A
+  single-valued attribute has upper bound `1`, and a container has no
+  upper bound. Added 2026-09-03
   (`A-71`), after the first external corpus run found the parser's refusal
   of an omitted `occurrences` to be two thirds of every refusal it made
   (`corpus.md`). Validation does not use that `1` against data: `K15.38`.
+
+  For a `use_node`, a local count MUST override the target's. Without one,
+  validation and flattening MUST take the target's effective count from
+  **its own** attribute, even when the reference belongs to a different
+  container. Resolving the count MUST leave the source tree unchanged
+  ([AOM2 §4.5.9](https://specifications.openehr.org/releases/AM/Release-2.3.0/AOM2.html#_c_complex_object_proxy_class),
+  `use_target_occurrences`). Clarified 2026-12-29.
 - **K15.38** **What an attribute constraint leaves unstated MUST be left to the
   Reference Model.** AOM2 sets `existence` "only if it overrides the underlying
   reference model or parent archetype" (`org.openehr.am.aom2.c_attribute.adoc`).
@@ -179,13 +182,24 @@ before the code does.
     else, where a repository has its parents, to one that names the nearest of them
     (amended 2026-12-24); or else to an open slot for its class. It MUST be checked
     against its own archetype, which asks for all that its parents do.
+  - A `use_node` in a flat archetype MUST apply the target object's class,
+    attributes, and tuples at the reference's own path. Resolve its absolute
+    path in the current archetype, including when that archetype is a slot
+    filler. Each step MUST identify one child. A step without a code is
+    sufficient only where the attribute has exactly one child.
+    The target MUST be a complex object of the reference's class or a
+    subclass (`VUNT`, `VUNP`). A proxy cannot target another proxy.
+    Where the target cannot be resolved, report the affected content and
+    any deferred count as unchecked (`K15.20`). Added 2026-12-29.
   - A data value carries neither. It MUST be checked against the alternatives for
     the class nearest its own: one for `DV_CODED_TEXT` holds a coded text, though
     another allows any `DV_TEXT` (`A-181`). Where several are for that class each
     MUST be tried, and one it satisfies is enough. It is a violation only when it
     breaks them all.
   - A node's count MUST include the nodes beside it that redefine it: one limit
-    covers `id2` and its `id2.1`.
+    covers `id2` and its `id2.1`. A member that fits several alternatives
+    counts only once towards their shared limit. If it can only be one of
+    those alternatives, its contribution to that count is certain.
   - A constraint on a class MUST accept a class that inherits from it, for every
     class of openEHR's own model. The root is no exception.
   - Where the record does not settle which constraint a node is meant for, and
@@ -216,9 +230,10 @@ before the code does.
 
   Still not implemented, in this sense. Since 2026-12-24 the four sections an
   `Archetype` is built from each have a reader (`K15.35`), so an ADL 2 file
-  can become one, and `description` has one too (`K15.37`). `rules`,
-  `annotations` and `component_terminologies` have none, and no function here reads a file whole:
-  a caller that joins the sections has to say what it left unread.
+  can become one. Separate readers handle `description` (`K15.37`) and
+  `annotations` (`K15.47`). No reader handles `rules`,
+  `component_terminologies` or a file as a whole.
+  A caller that joins the sections has to say what it left unread.
 
   What the first two readers do, as recorded when each was added:
   `am::adl2::parse_header` reads an ADL 2 archetype's `archetype` and
@@ -338,6 +353,20 @@ before the code does.
   original or a translation), which needs the `language` section; and whether a
   `lifecycle_state` is one of the names the specification calls typical. Added
   2026-12-24.
+- **K15.47** `am::parse_annotations` MUST read one ADL 2 `annotations` section
+  into `RESOURCE_ANNOTATIONS` on the terms of `K15.35`. When the section
+  is present it MUST contain exactly one `documentation` group, with string
+  values keyed successively by language, path and tag. Empty maps survive.
+  Unknown groups (including `items`), repeated keys and values of the wrong
+  shape MUST be refused at their byte offsets.
+
+  [ADL 2 §7.14](https://specifications.openehr.org/releases/AM/Release-2.3.0/ADL2.html#_annotations_section)
+  permits both archetype paths and Reference Model paths. The reader keeps
+  the keys as written after ODIN decoding. It checks neither whether a path
+  resolves nor whether the language is declared. The group and its
+  multiplicity follow [BASE, RESOURCE_ANNOTATIONS](https://specifications.openehr.org/releases/BASE/development/resource.html#_resource_annotations_class).
+  A caller MAY retain an archetype when this metadata is refused and MUST
+  then report the refusal. Added 2026-12-29.
 - **K15.8** The crate MUST parse **ADL 1.4** archetypes and convert them to
   AOM2, because the published corpus is largely still written in it and a
   library that cannot read the corpus cannot validate against it. A converted
@@ -370,7 +399,8 @@ before the code does.
 
   - It covers the whole of the text, and case matters.
   - A `C_STRING` value MUST be one that a literal or an expression in the list
-    allows.
+    allows. Equality with the spelling of an expression does not by itself
+    match it. This also applies to assumed values.
   - An expression with any other form of Perl's (an anchor, `\w`, a lazy count),
     or one too large, MUST leave the value unchecked with the reason, unless
     another item allows it.
@@ -419,6 +449,38 @@ before the code does.
     beside it. A node it excludes stays, with nothing below it.
   - Nodes are placed by their ordering markers (`K15.40`), and otherwise beside
     the node they redefine, or last.
+  - When several optional alternatives replace one optional container member
+    (`0..1`), at most one member of the record MAY match them in total
+    ([AOM2, VSONCO](https://specifications.openehr.org/releases/AM/Release-2.3.0/AOM2.html#_c_object_class)).
+    The flat attribute MUST retain the replaced code in
+    `exclusive_redefinitions`, a library extension omitted when empty.
+    Subsequent merges and JSON round trips MUST preserve it. Validation
+    MUST count each alternative and its further redefinitions towards this
+    limit, independently of unrelated siblings. It reports `Occurrences`
+    at the replaced path, or an unchecked result when the count is uncertain.
+    Added 2026-12-29.
+  - A merged reference MUST resolve to one compatible complex object in
+    the result (`K15.41`). Refuse a reference to another reference
+    (`VUNP`) or a target of an incompatible class (`VUNT`). When replacing
+    a reference with an inline object, check conformance to the target's
+    class as well as the reference's class (`VSUNT`). Preserve any count
+    inferred from the target's stated cardinality (`K15.32`).
+  - An inherited reference follows the target's specialisation
+    ([ADL 2 §9.5.6](https://specifications.openehr.org/releases/AM/Release-2.3.0/ADL2.html#_internal_reference_proxy_object_redefinition)).
+    At each coded step, keep the original code if present. If it has
+    disappeared, the merger MUST follow a unique redefinition in that
+    attribute and write the resulting path to the flat form. The path in
+    the parent MUST remain unchanged. An ambiguous step is unsupported.
+    This applies only to paths that identified a target in the parent.
+  - Excluding a target also excludes a reference that uses its count.
+    Where the reference states its own positive upper bound or permits
+    unbounded repetition, the merger MUST preserve the original object's
+    content constraints at the reference, including its class and tuples,
+    and resolve any nested references inside it against the flat tree
+    (expanding nested locally counted references to excluded targets as
+    well). Write the object inline with the reference's code and local
+    count. Refuse a cyclic reference, an unresolvable nested target, or
+    any other case that cannot be preserved (`K15.13`). Added 2026-12-29.
   - The result MUST hold every rule an unspecialised archetype does, over all of
     its codes, and its terminology MUST define them in each language that both
     archetypes have.
@@ -430,12 +492,21 @@ before the code does.
   Limits, and so declared. These are refused as not supported, though each may be
   valid: a slot whose `include` or `exclude` assertions change; a change inside an archetype used by name; two constraints whose
   order is not known, such as two different regular expressions; nodes that
-  replace one the parent counts, where that count can no longer be stated; a
-  `use_node` to a node the child replaces; a node with no code; and a parent with
+  replace one the parent counts, where neither the individual limits nor
+  the optional alternatives rule can express the shared count; a
+  `use_node` with several possible replacement targets; a locally counted
+  reference whose excluded target was already excluded in the parent or
+  forms a reference cycle; a `use_node` restated with changes below
+  the reference; a node with no code; and a parent with
   Reference Model overlays. A path in the child that adds an attribute the parent does not state is
   accepted, though one of openEHR's own examples calls that a fault
   ([ambiguities](ambiguities.md)). No repository is read: the caller finds the
   parent, or uses `K15.44`. Added 2026-12-24.
+
+  ADL 2 §9.5.6 excludes explicit retargeting to a different object from
+  the language. The merger continues to refuse this edit as unsupported.
+  `VSUNT` permits a proxy to redefine a proxy, so this MUST NOT be
+  reported as a change of meta-type (`VSONT`).
 - **K15.44** **An archetype MUST be merged with its whole lineage or not at all.**
   `am::flatten_with_repository` takes each parent from the repository, up to one
   that is flat, and merges them from the top down (`K15.12`).
