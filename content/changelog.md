@@ -5,6 +5,19 @@ Covers the eight published crates as a set: `openehr`, `openehr-store`,
 `openehr-mssql`, `openehr-oracle`. They are versioned in lockstep and released
 together.
 
+## Unreleased
+
+- `openehr::am::parse_adl2` reads a whole ADL 2 archetype document into an
+  `Adl2Document` (header, `language`, `description`, `definition`,
+  `terminology`, `annotations`, and `component_terminologies`), refusing
+  `rules` by name (`lib:K15.49`).
+- `openehr::am::parse_component_terminologies` reads an ADL 2
+  `component_terminologies` section keyed by archetype identifier
+  (`lib:K15.48`).
+- `openehr::am::flatten` now writes a `use_node` inline when a child
+  restates the same reference alongside deeper path edits, instead of
+  refusing it as unsupported (`lib:K15.43`).
+
 ## 0.21.0 — 2026-12-29
 
 All eight crates are published at 0.21.0. A minor release because
